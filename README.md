@@ -77,3 +77,34 @@ npm run dev
 - 后端各业务模块位于 `backend/app/services/`，业务字段及动作由各服务声明。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 器材归还 × 仪式物资收尾交接
+
+`equipment`（器材管理）与 `ceremony`（开闭幕式）共用 `app/services/handover.py`
+里的收尾交接服务，收拢器材归还与物资交接的办理结果，接口统一挂在 `/api/_handover`：
+
+| 接口 | 作用 |
+| --- | --- |
+| `POST /orders/open` | 打开某场仪式的物资交接，重复打开返回同一张单 |
+| `POST /orders/complete` | 正式结束本次交接，重复结束返回同一份收尾结果 |
+| `GET /orders` | 按仪式场次/状态查交接单，不同场次分开查 |
+| `POST /returns/register` | 登记/取回器材回库结果，同一器材只回库一次 |
+| `GET /returns` | 按场次/器材查归还结果 |
+| `POST /returns/adjudicate` | 裁定在途回库「计入本次」或「留待补交」 |
+| `POST /supplements/register` | 从原交接单查缺项办理补交（幂等） |
+| `POST /supplements/complete` | 确认补交实物到位 |
+| `GET /supplements` | 按场次/交接单/状态查补交记录 |
+| `GET /outstanding` | 核对本场尚需补交的实物 |
+
+语义要点：
+
+- **既有行为不变**：器材台「确认归还」、仪式台「完成仪式」仍是原资源动作，
+  返回字段保持 `{ ok, message, entry }`，只是挂钩登记同一份办理结果；
+- **幂等**：同一器材重复回库只登记一次，归还没收到响应时重新打开原动作取回原结果；
+  交接单按仪式一场一张，重复加载/重复完成不产生第二份收尾；
+- **场次隔离**：办理正式交接必须查到对应器材与仪式，下一场同规格器材的
+  领用/归还不会计入本场；
+- **冲突裁定**：交接打开后、正式收尾前完成的回库，可在收尾前定清计入本次或留待补交。
+
+前端在「器材管理」「开闭幕式」工作台底部提供「仪式物资收尾交接」面板
+（`frontend/src/views/HandoverPanel.vue`），原表格与动作按钮保持不变。

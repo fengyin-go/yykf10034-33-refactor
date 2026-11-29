@@ -124,6 +124,9 @@
       </div>
       <p v-if="flowResult" class="flow-result">{{ flowResult }}</p>
     </details>
+
+    <!-- 器材归还 × 仪式物资收尾交接面板（仅器材管理、开闭幕式模块展示） -->
+    <HandoverPanel v-if="showHandoverPanel" />
   </section>
 </template>
 
@@ -139,10 +142,12 @@ import {
   fetchCrossModuleSnapshot,
   executeDataFlow,
 } from '@/api/backend-service'
+import HandoverPanel from '@/views/HandoverPanel.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const showHandoverPanel = props.moduleKey === 'equipment' || props.moduleKey === 'ceremony'
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
